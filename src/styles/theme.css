@@ -438,7 +438,138 @@ p.item + :not(p.item) {
   display: none;
 }
 
+/* =====================================================================
+ * Music: the now-playing box (src/terminal/MusicWidget.tsx).
+ * The CRT painter draws flat colours and text only, and does not clip, so
+ * this uses plain borders and backgrounds and fixed widths.
+ * ===================================================================== */
+
+.music {
+  position: fixed;
+  /* Inset like .screen, clear of the curved corner of the glass. */
+  right: 10vmin;
+  bottom: 3vmin;
+  /* Fits the key hints, the longest line. */
+  width: 39ch;
+  padding: 0.5em 1ch;
+  background: var(--bg);
+  border: 1px solid var(--dim);
+  font-size: 0.8em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.music p {
+  margin: 0;
+}
+
+.music-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--dim);
+}
+
+.music-track {
+  display: flex;
+  gap: 1ch;
+}
+
+.music-title {
+  color: var(--fg);
+}
+
+.music-volume {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  color: var(--dim);
+}
+
+/* Taller than the bar it holds, so it is easy to grab. */
+.music-slider {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 1.5em;
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+}
+.music-slider .music-fill {
+  background: var(--aqua);
+}
+.music-slider:focus-visible .music-bar {
+  background: var(--dim);
+}
+
+/* Key hints, in the colour of the home page's hints. */
+.music-keys {
+  color: var(--orange);
+}
+
+.music-percent {
+  min-width: 4ch;
+  text-align: right;
+}
+
+.music-artist {
+  padding-left: 3ch;
+  color: var(--dim);
+}
+
+.music-foot {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+}
+
+.music-bar {
+  flex: 1;
+  height: 0.35em;
+  background: var(--line);
+}
+
+.music-fill {
+  height: 100%;
+  background: var(--green);
+}
+
+.music-time,
+.music-note {
+  color: var(--dim);
+}
+
+.music-button {
+  min-width: 2ch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.music-state {
+  color: var(--yellow);
+}
+.music-state[data-playing] {
+  color: var(--green);
+}
+
+.music-button:hover,
+.music-button:focus-visible {
+  background: var(--yellow);
+  color: var(--bg);
+  outline: none;
+}
+
 @media (max-width: 700px) {
+  .music {
+    right: 18px;
+    bottom: 18px;
+  }
+
   .screen {
     /* Slimmer margins; the glass is less curved here, so text can go wider. */
     padding: max(26px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 28px
@@ -472,9 +603,48 @@ p.item + :not(p.item) {
     display: inline;
   }
 
-  /* Room for the status bar. */
+  /* Room for the status bar and the music line above it. */
   .screen {
-    padding-bottom: calc(52px + env(safe-area-inset-bottom) + 28px);
+    padding-bottom: calc(52px + 40px + env(safe-area-inset-bottom) + 28px);
+  }
+
+  /* Music: one line across the screen, on top of the status bar. */
+  .music {
+    left: 0;
+    right: 0;
+    bottom: calc(52px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 1ch;
+    width: auto;
+    height: 40px;
+    padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+    border-width: 1px 0 0;
+  }
+  /* No volume row: a phone has volume buttons. */
+  .music-head,
+  .music-artist,
+  .music-volume,
+  .music-bar {
+    display: none;
+  }
+  .music-track {
+    flex: 1;
+    align-items: center;
+  }
+  .music-button {
+    min-width: 40px;
+    height: 40px;
+    text-align: center;
+  }
+  .music-button:hover,
+  .music-button:focus-visible {
+    background: transparent;
+    color: var(--fg);
+  }
+  .music-button:active {
+    background: var(--fg);
+    color: var(--bg);
   }
 
   /* Menu rows become finger-sized, with a divider between them. */

@@ -23,8 +23,7 @@ function Home() {
         </Item>
       </Menu>
       <Reveal as="p" className="home-footer">
-        ↑/↓ select · enter open · m mute
-      </Reveal>
+        ↑/↓ select · enter open · m mute      </Reveal>
     </Screen>
   )
 }

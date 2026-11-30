@@ -1,6 +1,12 @@
 const KEY_FILES = Array.from({ length: 8 }, (_, i) => `/sounds/keydown${i + 1}.wav`)
 const BOOT_FILE = '/sounds/boot.mp3'
 const STATIC_FILE = '/sounds/static.m4a'
+/**
+ * The static recording includes the tube's own whine, a piercing tone near
+ * 15.7 kHz. Everything else in it sits far below this cutoff, so a low-pass
+ * here removes the whine and nothing audible besides.
+ */
+const STATIC_CUTOFF_HZ = 5000
 
 interface Sample {
   buffer: AudioBuffer
@@ -106,7 +112,17 @@ export function startStatic(volume = 0.5, fadeSeconds = 2) {
     const gain = ctx.createGain()
     gain.gain.setValueAtTime(0, ctx.currentTime)
     gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + fadeSeconds)
-    node.connect(gain).connect(master)
+    // Two filters in series cut 24 dB per octave above the cutoff.
+    let output: AudioNode = node
+    for (let i = 0; i < 2; i++) {
+      const lowpass = ctx.createBiquadFilter()
+      lowpass.type = 'lowpass'
+      lowpass.frequency.value = STATIC_CUTOFF_HZ
+      // For a low-pass, Q is the peak at the cutoff in dB; 0 means no peak.
+      lowpass.Q.value = 0
+      output = output.connect(lowpass)
+    }
+    output.connect(gain).connect(master)
     node.start(0, 0.1)
   }, () => {})
 }
@@ -125,4 +141,12 @@ export function toggleMute() {
   muted = !muted
   if (ctx && master) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.03)
   return muted
+}
+
+/**
+ * Where other sound (the music) connects, so that it shares the mute.
+ * Null until unlockAudio has run.
+ */
+export function audioOutput() {
+  return ctx && master ? { ctx, master } : null
 }
