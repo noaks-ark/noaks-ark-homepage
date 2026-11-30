@@ -1,3 +1,4 @@
+import { ROWS, runsOf, widthOf, type Run } from './bannerGlyphs'
 import { Reveal } from './Screen'
 
 /**
@@ -5,36 +6,8 @@ import { Reveal } from './Screen'
  *
  * The letters are drawn with coloured rectangles rather than block
  * characters: the web font has no block glyphs, and rectangles are something
- * the CRT painter reproduces exactly. To support more letters, add a 7x5
- * bitmap to GLYPHS.
+ * the CRT painter reproduces exactly. The bitmaps live in bannerGlyphs.ts.
  */
-const GLYPHS: Record<string, string[]> = {
-  N: ['##...##', '###..##', '##.#.##', '##..###', '##...##'],
-  O: ['.#####.', '##...##', '##...##', '##...##', '.#####.'],
-  A: ['.#####.', '##...##', '#######', '##...##', '##...##'],
-  K: ['##...##', '##..##.', '#####..', '##..##.', '##...##'],
-  S: ['.######', '##.....', '.#####.', '.....##', '######.'],
-  R: ['######.', '##...##', '######.', '##..##.', '##...##'],
-  ' ': ['..', '..', '..', '..', '..'],
-}
-const ROWS = 5
-
-interface Run {
-  start: number
-  length: number
-}
-
-/** The filled stretches of one pixel row, e.g. "##..#" -> [0-2), [4-5). */
-function runsOf(text: string, row: number): Run[] {
-  const line = [...text].map((ch) => GLYPHS[ch]?.[row] ?? GLYPHS[' '][row]).join('.')
-  const runs: Run[] = []
-  for (const match of line.matchAll(/#+/g)) runs.push({ start: match.index, length: match[0].length })
-  return runs
-}
-
-const widthOf = (text: string) =>
-  [...text].reduce((sum, ch) => sum + (GLYPHS[ch] ?? GLYPHS[' '])[0].length, 0) + text.length - 1
-
 const cell = (run: Run) => ({
   left: `calc(var(--banner-cell) * ${run.start})`,
   width: `calc(var(--banner-cell) * ${run.length})`,

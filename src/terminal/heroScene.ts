@@ -1,10 +1,12 @@
 import {
   AmbientLight,
   Box3,
+  BoxGeometry,
   ColorManagement,
   Group,
   LinearSRGBColorSpace,
   MathUtils,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   PerspectiveCamera,
@@ -17,10 +19,14 @@ import {
 import { FontLoader, type Font } from "three/addons/loaders/FontLoader.js";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 import { crtConfig } from "../crt/config";
+import { ROWS, runsOf, widthOf } from "./bannerGlyphs";
 
 /**
  * The 3D hero text: extruded, faceted letters lit by three coloured lights.
  * Ported from the "MURIDAE" hero of the old portfolio.
+ *
+ * A narrow screen gets the block letters of Banner.tsx instead, extruded into
+ * boxes under the same lights.
  *
  * This is the only module that imports three, so Banner3d loads it lazily.
  */
@@ -28,6 +34,12 @@ import { crtConfig } from "../crt/config";
 export interface HeroScene {
   /** One mesh per line, stacked and centred. */
   setLines(lines: string[]): void;
+  /**
+   * The block letters of Banner.tsx on one row. The canvas must have the
+   * shape of blockRegion(text); the front faces then land where the flat
+   * banner puts its blocks.
+   */
+  setBlocks(text: string): void;
   /** Where the text should tilt to, in radians. It eases there. */
   setTarget(yaw: number, pitch: number): void;
   /** Call when the canvas changes size. */
@@ -48,6 +60,28 @@ const tuning = { saturate: { value: SATURATE }, ease: 0 };
 /** Share of the canvas the text may fill: width, height. The rest is room to tilt. */
 const FILL = { width: 0.8, height: 0.8 };
 const LINE_GAP = 0.14;
+const TEXT_FOV = 35;
+
+/** One cell of a block letter, in scene units. A block is 1 cell wide and 2 tall. */
+const CELL = 0.055;
+const BLOCK_DEPTH = CELL;
+/**
+ * How far the back of a block sits right of and below its front, in cells.
+ * These are the offsets of .banner-shadow, so the sides of the blocks fill
+ * the place of the flat banner's shadow.
+ */
+const BLOCK_SIDE = { x: 0.5, y: 0.6 };
+/**
+ * A long lens for the blocks. A wide one would bend the sides of the outer
+ * letters towards the middle by more than BLOCK_SIDE.
+ */
+const BLOCK_FOV = 3;
+
+/** The area the block letters cover, in cells: the letters plus their sides. */
+export const blockRegion = (text: string) => ({
+  width: widthOf(text) + BLOCK_SIDE.x,
+  height: ROWS * 2 + BLOCK_SIDE.y,
+});
 /** How far the tilt moves towards its target each frame (0-1). */
 const EASE = 0.08;
 tuning.ease = EASE;
@@ -59,7 +93,7 @@ const loadFont = (url: string) =>
 export async function createHeroScene(
   canvas: HTMLCanvasElement,
   fontUrl: string,
-  lines: string[],
+  content: { text: string; blocks: boolean },
 ): Promise<HeroScene | null> {
   let renderer: WebGLRenderer;
   let font: Font;
@@ -84,7 +118,7 @@ export async function createHeroScene(
   const scene = new Scene();
   // The old portfolio used 75 degrees on a full-window canvas. This canvas is
   // a short strip, so a narrower lens keeps the camera as far away (about 3).
-  const camera = new PerspectiveCamera(35, 1, 0.1, 100);
+  const camera = new PerspectiveCamera(TEXT_FOV, 1, 0.1, 100);
 
   // These values were tuned by eye with the dev panel (heroDebug.ts). They
   // are fixed colours, the same in the dark and the light scheme.
@@ -115,18 +149,24 @@ export async function createHeroScene(
   scene.add(text);
   const size = new Vector3();
 
+  /** True while the block letters are showing. They fill the whole canvas. */
+  let blocks = false;
+
   const clearText = () => {
-    for (const child of [...text.children]) {
-      text.remove(child);
-      (child as Mesh).geometry.dispose();
-    }
+    text.traverse((child) => {
+      if (child instanceof Mesh) child.geometry.dispose();
+    });
+    text.clear();
   };
 
   const fitCamera = () => {
+    const fill = blocks ? { width: 1, height: 1 } : FILL;
+    camera.fov = blocks ? BLOCK_FOV : TEXT_FOV;
     const tan = Math.tan(MathUtils.degToRad(camera.fov / 2));
-    const forWidth = size.x / FILL.width / (2 * tan * camera.aspect);
-    const forHeight = size.y / FILL.height / (2 * tan);
-    camera.position.z = Math.max(forWidth, forHeight) + size.z / 2;
+    const forWidth = size.x / fill.width / (2 * tan * camera.aspect);
+    const forHeight = size.y / fill.height / (2 * tan);
+    // The fronts of the blocks are at z = 0. The font text is centred there.
+    camera.position.z = Math.max(forWidth, forHeight) + (blocks ? 0 : size.z / 2);
     camera.updateProjectionMatrix();
   };
 
@@ -163,6 +203,7 @@ export async function createHeroScene(
   const api: HeroScene = {
     setLines(next) {
       clearText();
+      blocks = false;
       let top = 0;
       for (const line of next) {
         const geometry = new TextGeometry(line, {
@@ -189,6 +230,41 @@ export async function createHeroScene(
       for (const mesh of text.children) mesh.position.y += total / 2;
       text.rotation.set(0, 0, 0);
       new Box3().setFromObject(text).getSize(size);
+      fitCamera();
+      request();
+    },
+
+    setBlocks(next) {
+      clearText();
+      blocks = true;
+      const region = blockRegion(next);
+      // Fronts at z = 0, backs pushed right and down.
+      const sheared = new Group();
+      sheared.matrixAutoUpdate = false;
+      sheared.matrix = new Matrix4().makeShear(
+        0,
+        0,
+        0,
+        0,
+        (-BLOCK_SIDE.x * CELL) / BLOCK_DEPTH,
+        (BLOCK_SIDE.y * CELL) / BLOCK_DEPTH,
+      );
+      for (let row = 0; row < ROWS; row++) {
+        for (const run of runsOf(next, row)) {
+          const geometry = new BoxGeometry(run.length * CELL, 2 * CELL, BLOCK_DEPTH);
+          geometry.translate(0, 0, -BLOCK_DEPTH / 2);
+          const mesh = new Mesh(geometry, material);
+          // Cells count from the top left of the region; the origin is its middle.
+          mesh.position.x = (run.start + run.length / 2 - region.width / 2) * CELL;
+          mesh.position.y = (region.height / 2 - (row * 2 + 1)) * CELL;
+          sheared.add(mesh);
+        }
+      }
+      text.add(sheared);
+      // The blocks fill the canvas, so they never tilt.
+      pose.yaw = pose.pitch = target.yaw = target.pitch = 0;
+      text.rotation.set(0, 0, 0);
+      size.set(region.width * CELL, region.height * CELL, BLOCK_DEPTH);
       fitCamera();
       request();
     },
@@ -220,7 +296,8 @@ export async function createHeroScene(
     },
   };
 
-  api.setLines(lines);
+  if (content.blocks) api.setBlocks(content.text);
+  else api.setLines([content.text]);
   api.resize();
 
   // Dev only: a panel for trying light and colour values. The production

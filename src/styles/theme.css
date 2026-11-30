@@ -437,9 +437,13 @@ p.item + :not(p.item) {
 }
 
 /* Block-letter banner (Banner.tsx). One cell is one "pixel" of a letter. */
-.banner {
+.banner,
+.banner3d {
   --banner-cell: min(0.8ch, calc((100vw - 20vmin) / 64));
   --banner-row: calc(var(--banner-cell) * 2);
+}
+
+.banner {
   margin: 0 0 4em;
 }
 
@@ -695,14 +699,26 @@ p.item + :not(p.item) {
       max(18px, env(safe-area-inset-left));
   }
 
-  .banner {
+  .banner,
+  .banner3d {
     --banner-cell: min(0.8ch, calc((100vw - 44px) / 64));
+  }
+
+  .banner {
     margin-bottom: 3em;
   }
 
-  /* Two lines of text here. */
+  /* The 3D banner draws the block letters here, at the size of .banner. The
+     extra half cell across and 0.6 cell down hold the sides of the blocks,
+     where .banner-shadow sits. Banner3d.tsx sets --banner-cols. */
+  .banner3d {
+    width: calc(var(--banner-cell) * (var(--banner-cols) + 0.5));
+    margin-bottom: calc(3em - var(--banner-cell) * 0.6);
+  }
+
   .banner3d-row {
-    aspect-ratio: 1 / 1;
+    aspect-ratio: auto;
+    height: calc(var(--banner-cell) * 10.6);
   }
 
   /* Menu rows: the note goes on its own line instead of wrapping mid-phrase. */
