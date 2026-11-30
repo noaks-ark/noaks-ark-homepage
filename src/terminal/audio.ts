@@ -87,9 +87,24 @@ export function unlockAudio() {
     .catch((err) => console.warn('[audio] could not load key sounds', err))
 }
 
-/** Plays the power-on sound once. Call after unlockAudio. */
-export function playBoot(volume = 0.6) {
-  void boot?.then((sample) => play(sample, volume), () => {})
+/**
+ * Plays the power-on sound once. The recording runs for about 8 seconds, so
+ * it fades from full volume to silence over `fadeSeconds` and then stops.
+ * Call after unlockAudio.
+ */
+export function playBoot(volume = 0.6, fadeSeconds = 2) {
+  void boot?.then(({ buffer, onset }) => {
+    if (!ctx || !master) return
+    const node = ctx.createBufferSource()
+    node.buffer = buffer
+    const gain = ctx.createGain()
+    const end = ctx.currentTime + fadeSeconds
+    gain.gain.setValueAtTime(volume, ctx.currentTime)
+    gain.gain.linearRampToValueAtTime(0, end)
+    node.connect(gain).connect(master)
+    node.start(0, onset)
+    node.stop(end)
+  }, () => {})
 }
 
 /**
@@ -97,7 +112,7 @@ export function playBoot(volume = 0.6) {
  * in over `fadeSeconds` so it slides in under the power-on sound. Call after
  * unlockAudio; calling it again does nothing.
  */
-export function startStatic(volume = 0.5, fadeSeconds = 2) {
+export function startStatic(volume = 0.17, fadeSeconds = 2) {
   if (humStarted) return
   humStarted = true
   void hum?.then(({ buffer }) => {

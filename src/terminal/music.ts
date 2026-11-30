@@ -1,8 +1,8 @@
 import { audioOutput } from "./audio";
 
 /**
- * Background music: the tracks in public/sounds/music, played in random
- * order. MusicWidget draws the player from the state kept here.
+ * Background music: the tracks in public/sounds/music, played in the order
+ * of TRACKS. MusicWidget draws the player from the state kept here.
  *
  * One <audio> element streams the current track, so nothing is downloaded
  * before it is needed. Its sound goes through the shared audio graph in
@@ -20,7 +20,9 @@ interface Track {
   trimDb?: number;
 }
 
+/** The tracks, in the order they play. */
 const TRACKS: Track[] = [
+  { title: "IZ US", artist: "Aphex Twin", file: "/sounds/music/iz-us.mp3" },
   // Measured about 6 dB louder than Flim, IZ US and Rhubarb.
   {
     title: "Dolby C [Ambient edit]",
@@ -30,11 +32,10 @@ const TRACKS: Track[] = [
   },
   { title: "Fingerbib", artist: "Aphex Twin", file: "/sounds/music/fingerbib.mp3" },
   { title: "Flim", artist: "Aphex Twin", file: "/sounds/music/flim.mp3" },
-  { title: "IZ US", artist: "Aphex Twin", file: "/sounds/music/iz-us.mp3" },
   { title: "Rhubarb (#3)", artist: "Aphex Twin", file: "/sounds/music/rhubarb-3.mp3" },
 ];
 
-const DEFAULT_VOLUME = 0.2;
+const DEFAULT_VOLUME = 0.3;
 const VOLUME_KEY = "music-volume";
 const FADE_SECONDS = 2;
 
@@ -62,7 +63,7 @@ export interface MusicState {
   status: "idle" | "playing" | "paused" | "error";
   title: string;
   artist: string;
-  /** Zero-based position in the current shuffled order. */
+  /** Zero-based position in TRACKS. */
   index: number;
   count: number;
   /** Seconds. */
@@ -114,23 +115,10 @@ let element: HTMLAudioElement | null = null;
 let gain: GainNode | null = null;
 /** Applies the current track's trimDb. Separate from `gain`, which is the visitor's volume. */
 let trim: GainNode | null = null;
-/** Indexes into TRACKS, in the order they play. */
-let order: number[] = [];
 /** Tracks in a row that failed to load. */
 let failures = 0;
 /** The music was playing when the tab was hidden. */
 let resumeOnShow = false;
-
-/** A new random order that does not start with the track `avoid`. */
-function shuffle(avoid?: number) {
-  const next = TRACKS.map((_, i) => i);
-  for (let i = next.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [next[i], next[j]] = [next[j], next[i]];
-  }
-  if (next.length > 1 && next[0] === avoid) [next[0], next[1]] = [next[1], next[0]];
-  return next;
-}
 
 /** Slider positions feel even when the loudness follows their square. */
 const gainFor = (volume: number) => volume * volume;
@@ -187,15 +175,12 @@ function play() {
   });
 }
 
-/** Plays the track at `position` in the order; past the end, reshuffles. */
+/** Plays the track at `position` in TRACKS; past the last track, starts again from the first. */
 function load(position: number) {
   if (!element) return;
-  if (position >= order.length) {
-    order = shuffle(order[order.length - 1]);
-    position = 0;
-  }
+  if (position >= TRACKS.length) position = 0;
   position = Math.max(0, position);
-  const track = TRACKS[order[position]];
+  const track = TRACKS[position];
   element.src = track.file;
   if (trim) trim.gain.value = 10 ** ((track.trimDb ?? 0) / 20);
   update({ title: track.title, artist: track.artist, index: position, position: 0, duration: 0 });
@@ -260,7 +245,6 @@ export function startMusic() {
     }
   });
 
-  order = shuffle();
   load(0);
 }
 
@@ -274,7 +258,7 @@ export function nextTrack() {
   load(state.index + 1);
 }
 
-/** Goes back one track; on the first track of the order, restarts it. */
+/** Goes back one track; on the first track, restarts it. */
 export function prevTrack() {
   load(state.index - 1);
 }

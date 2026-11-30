@@ -36,6 +36,7 @@ function ProjectPage() {
       )}
       <Menu direction="row">
         <Item to="/projects">Back</Item>
+        {project.game && <Item to={`/projects/${project.mediaName}/play`}>Play</Item>}
         {project.projectLink && <Item href={project.projectLink}>Visit site</Item>}
       </Menu>
       {video && (

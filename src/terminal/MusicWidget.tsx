@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
+import { useRouterState } from '@tanstack/react-router'
 import { changeVolume, getMusicState, nextTrack, setVolume, subscribeMusic, toggleMusic } from './music'
 
 // Nerd Font icons: fa-play, fa-pause, fa-step_forward.
@@ -9,12 +10,14 @@ const ICON = { playing: '', paused: '', next: '' }
  * text, so long names are cut here instead of with CSS.
  */
 const MAX_TEXT = 26
+/** The same, in the small version shown beside a game. */
+const MAX_TEXT_COMPACT = 16
 
 /** The slider moves in steps, so a drag does not repaint the CRT per pixel. */
 const VOLUME_STEP = 0.05
 
-function shorten(text: string) {
-  return text.length <= MAX_TEXT ? text : `${text.slice(0, MAX_TEXT - 1).trimEnd()}…`
+function shorten(text: string, max = MAX_TEXT) {
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`
 }
 
 function clock(seconds: number) {
@@ -75,9 +78,13 @@ function Volume({ volume }: { volume: number }) {
  * Now-playing box in the bottom-right corner (one line above the status bar
  * on touch devices). It shows and controls the player in music.ts. Rendered
  * outside any Screen, so it stays put between pages.
+ *
+ * On a play page it is compact: smaller, in the corner, and without the
+ * heading, artist and key hints, to leave the screen to the game.
  */
 export function MusicWidget() {
   const music = useSyncExternalStore(subscribeMusic, getMusicState)
+  const compact = useRouterState({ select: (state) => state.location.pathname.endsWith('/play') })
 
   if (music.status === 'idle') return null
 
@@ -93,7 +100,7 @@ export function MusicWidget() {
   const progress = music.duration > 0 ? Math.min(1, music.position / music.duration) : 0
 
   return (
-    <aside className="music" aria-label="Music">
+    <aside className="music" aria-label="Music" data-compact={compact || undefined}>
       <p className="music-head">
         <span>now playing</span>
         <span>
@@ -110,7 +117,7 @@ export function MusicWidget() {
         >
           {playing ? ICON.playing : ICON.paused}
         </button>
-        <span className="music-title">{shorten(music.title)}</span>
+        <span className="music-title">{shorten(music.title, compact ? MAX_TEXT_COMPACT : MAX_TEXT)}</span>
       </p>
       <p className="music-artist">{shorten(music.artist)}</p>
       <div className="music-foot">
