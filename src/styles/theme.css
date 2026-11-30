@@ -466,6 +466,24 @@ p.item + :not(p.item) {
   margin-top: calc(var(--banner-row) * 0.3);
 }
 
+/* 3D banner (Banner3d.tsx). The box has a fixed shape, so the page does not
+   jump when three.js finishes loading. */
+.banner3d {
+  width: min(100%, 72ch);
+  /* The canvas already has empty room below the text for the tilt. */
+  margin: 0 0 0.25em;
+}
+
+.banner3d-row {
+  aspect-ratio: 3 / 1;
+}
+
+.banner3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .menu[data-variant='dashboard'] {
   width: min(38ch, 100%);
   margin-bottom: 0;
@@ -670,6 +688,11 @@ p.item + :not(p.item) {
   .banner {
     --banner-cell: min(0.8ch, calc((100vw - 44px) / 64));
     margin-bottom: 3em;
+  }
+
+  /* Two lines of text here. */
+  .banner3d-row {
+    aspect-ratio: 1 / 1;
   }
 
   /* Menu rows: the note goes on its own line instead of wrapping mid-phrase. */

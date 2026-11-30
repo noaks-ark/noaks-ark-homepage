@@ -22,6 +22,8 @@ function Root() {
     if (!booted) return
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return
+      // Typing in a field (the dev panel for the hero text) is not a shortcut.
+      if (e.target instanceof HTMLInputElement) return
       if (e.key === 'Escape') {
         void goUp(router)
         return

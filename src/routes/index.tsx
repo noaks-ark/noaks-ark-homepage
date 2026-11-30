@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { Banner, Item, Menu, Reveal, Screen } from '../terminal'
+import { Banner3d, Item, Menu, Reveal, Screen } from '../terminal'
 
 export const Route = createFileRoute('/')({ component: Home })
 
@@ -10,7 +10,7 @@ const ICON = { projects: '\uf07c', about: '\uf007', contact: '\uf0e0' }
 function Home() {
   return (
     <Screen className="home">
-      <Banner text="NOAKS ARK" label="Noaks Ark" />
+      <Banner3d text="NOAKS ARK" label="Noaks Ark" />
       <Menu variant="dashboard">
         <Item to="/projects" icon={ICON.projects} hotkey="p">
           Projects

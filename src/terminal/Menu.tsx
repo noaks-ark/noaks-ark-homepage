@@ -85,6 +85,8 @@ export function Menu({ children, direction = 'column', variant = 'list', default
     if (!ready) return
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      // Typing in a field (the dev panel for the hero text) is not a shortcut.
+      if (e.target instanceof HTMLInputElement) return
       const [next, prev] = direction === 'row' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowDown', 'ArrowUp']
       const [nextKey, prevKey] = direction === 'row' ? ['l', 'h'] : ['j', 'k']
       const step = e.key === next || e.key === nextKey ? 1 : e.key === prev || e.key === prevKey ? -1 : 0

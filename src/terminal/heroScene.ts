@@ -1,0 +1,237 @@
+import {
+  AmbientLight,
+  Box3,
+  ColorManagement,
+  Group,
+  LinearSRGBColorSpace,
+  MathUtils,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  PointLight,
+  Scene,
+  SpotLight,
+  Vector3,
+  WebGLRenderer,
+} from "three";
+import { FontLoader, type Font } from "three/addons/loaders/FontLoader.js";
+import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
+import { crtConfig } from "../crt/config";
+
+/**
+ * The 3D hero text: extruded, faceted letters lit by three coloured lights.
+ * Ported from the "MURIDAE" hero of the old portfolio.
+ *
+ * This is the only module that imports three, so Banner3d loads it lazily.
+ */
+
+export interface HeroScene {
+  /** One mesh per line, stacked and centred. */
+  setLines(lines: string[]): void;
+  /** Where the text should tilt to, in radians. It eases there. */
+  setTarget(yaw: number, pitch: number): void;
+  /** Call when the canvas changes size. */
+  resize(): void;
+  destroy(): void;
+}
+
+/** Largest tilt in degrees: left/right, up, down. */
+export const TILT = { yaw: 5.5, up: 2.5, down: 5 };
+
+/**
+ * The old portfolio put `filter: saturate(1000%)` on its canvas. The CRT
+ * painter ignores CSS filters, so the material does the same job itself.
+ */
+const SATURATE = 8.8;
+/** Values the dev panel (heroDebug.ts) can change while the page runs. */
+const tuning = { saturate: { value: SATURATE }, ease: 0 };
+/** Share of the canvas the text may fill: width, height. The rest is room to tilt. */
+const FILL = { width: 0.8, height: 0.8 };
+const LINE_GAP = 0.14;
+/** How far the tilt moves towards its target each frame (0-1). */
+const EASE = 0.08;
+tuning.ease = EASE;
+
+const loadFont = (url: string) =>
+  new Promise<Font>((resolve, reject) => new FontLoader().load(url, resolve, undefined, reject));
+
+/** Resolves to null when WebGL or the font is unavailable. */
+export async function createHeroScene(
+  canvas: HTMLCanvasElement,
+  fontUrl: string,
+  lines: string[],
+): Promise<HeroScene | null> {
+  let renderer: WebGLRenderer;
+  let font: Font;
+  try {
+    font = await loadFont(fontUrl);
+    // The lights use the theme colours as they are, like the old portfolio.
+    ColorManagement.enabled = false;
+    renderer = new WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      // The CRT painter reads this canvas with drawImage after the frame has
+      // been shown; without this a WebGL canvas reads back blank.
+      preserveDrawingBuffer: true,
+    });
+  } catch {
+    return null;
+  }
+  renderer.outputColorSpace = LinearSRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new Scene();
+  // The old portfolio used 75 degrees on a full-window canvas. This canvas is
+  // a short strip, so a narrower lens keeps the camera as far away (about 3).
+  const camera = new PerspectiveCamera(35, 1, 0.1, 100);
+
+  // These values were tuned by eye with the dev panel (heroDebug.ts). They
+  // are fixed colours, the same in the dark and the light scheme.
+  // Green fills the sides and shadows.
+  const ambient = new AmbientLight(0x5cff00, 0.59);
+  // A white light far in front gives the metal its highlights.
+  const point = new PointLight(0xffffff, 1.63, 0, 0);
+  point.position.set(1.4, 2.5, 20);
+  // Orange lights the front faces.
+  const spot = new SpotLight(0xff6c00, 1.05, 100, Math.PI * 0.5, 0, 0);
+  spot.position.set(0, 0, 3);
+  scene.add(ambient, point, spot);
+
+  const material = new MeshStandardMaterial({ color: 0xedf8ff, roughness: 0.58, metalness: 0.77 });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uSaturate = tuning.saturate;
+    shader.fragmentShader =
+      "uniform float uSaturate;\n" +
+      shader.fragmentShader.replace(
+        "#include <colorspace_fragment>",
+        `#include <colorspace_fragment>
+      float heroLuma = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+      gl_FragColor.rgb = clamp(mix(vec3(heroLuma), gl_FragColor.rgb, uSaturate), 0.0, 1.0);`,
+      );
+  };
+
+  const text = new Group();
+  scene.add(text);
+  const size = new Vector3();
+
+  const clearText = () => {
+    for (const child of [...text.children]) {
+      text.remove(child);
+      (child as Mesh).geometry.dispose();
+    }
+  };
+
+  const fitCamera = () => {
+    const tan = Math.tan(MathUtils.degToRad(camera.fov / 2));
+    const forWidth = size.x / FILL.width / (2 * tan * camera.aspect);
+    const forHeight = size.y / FILL.height / (2 * tan);
+    camera.position.z = Math.max(forWidth, forHeight) + size.z / 2;
+    camera.updateProjectionMatrix();
+  };
+
+  let frames = 0;
+  let raf = 0;
+  const pose = { yaw: 0, pitch: 0 };
+  const target = { yaw: 0, pitch: 0 };
+
+  const render = () => {
+    raf = 0;
+    pose.yaw += (target.yaw - pose.yaw) * tuning.ease;
+    pose.pitch += (target.pitch - pose.pitch) * tuning.ease;
+    const settled =
+      Math.abs(target.yaw - pose.yaw) < 1e-4 && Math.abs(target.pitch - pose.pitch) < 1e-4;
+    if (settled) {
+      pose.yaw = target.yaw;
+      pose.pitch = target.pitch;
+    }
+    text.rotation.set(pose.pitch, pose.yaw, 0);
+    renderer.render(scene, camera);
+    // Nothing in the DOM changes when WebGL draws. Changing an attribute tells
+    // the CRT to copy the new picture.
+    canvas.dataset.frame = String(++frames);
+    if (!settled) request();
+  };
+  /** Draws on the next frame. The loop stops once the tilt has settled. */
+  const request = () => {
+    if (raf === 0) raf = requestAnimationFrame(render);
+  };
+
+  let debug: { destroy(): void } | null = null;
+  let destroyed = false;
+
+  const api: HeroScene = {
+    setLines(next) {
+      clearText();
+      let top = 0;
+      for (const line of next) {
+        const geometry = new TextGeometry(line, {
+          font,
+          size: 0.5,
+          depth: 0.2,
+          curveSegments: 1, // faceted on purpose
+          bevelEnabled: true,
+          bevelThickness: 0.05,
+          bevelSize: 0.03,
+          bevelOffset: 0,
+          bevelSegments: 1,
+        });
+        geometry.center();
+        geometry.computeBoundingBox();
+        const height = geometry.boundingBox!.max.y - geometry.boundingBox!.min.y;
+        const mesh = new Mesh(geometry, material);
+        mesh.position.y = top - height / 2;
+        top -= height + LINE_GAP;
+        text.add(mesh);
+      }
+      // Centre the stack on the origin, so it tilts about its middle.
+      const total = -top - LINE_GAP;
+      for (const mesh of text.children) mesh.position.y += total / 2;
+      text.rotation.set(0, 0, 0);
+      new Box3().setFromObject(text).getSize(size);
+      fitCamera();
+      request();
+    },
+
+    setTarget(yaw, pitch) {
+      target.yaw = yaw;
+      target.pitch = pitch;
+      request();
+    },
+
+    resize() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (width === 0 || height === 0) return;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, crtConfig.maxDpr));
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      fitCamera();
+      request();
+    },
+
+    destroy() {
+      destroyed = true;
+      debug?.destroy();
+      cancelAnimationFrame(raf);
+      clearText();
+      material.dispose();
+      renderer.dispose();
+    },
+  };
+
+  api.setLines(lines);
+  api.resize();
+
+  // Dev only: a panel for trying light and colour values. The production
+  // build drops this branch, and lil-gui with it. The host check also hides
+  // the panel when the dev server is opened from another device.
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+  if (import.meta.env.DEV && local) {
+    void import("./heroDebug").then(({ attachHeroDebug }) => {
+      if (destroyed) return;
+      debug = attachHeroDebug({ ambient, point, spot, material, tuning, tilt: TILT, request });
+    });
+  }
+  return api;
+}
