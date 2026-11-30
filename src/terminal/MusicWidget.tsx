@@ -1,22 +1,26 @@
 import { useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
 import { useRouterState } from '@tanstack/react-router'
-import { changeVolume, getMusicState, nextTrack, setVolume, subscribeMusic, toggleMusic } from './music'
+import { changeVolume, getMusicState, nextTrack, prevTrack, setVolume, subscribeMusic, toggleMusic } from './music'
 
-// Nerd Font icons: fa-play, fa-pause, fa-step_forward.
-const ICON = { playing: '', paused: '', next: '' }
+// Nerd Font icons: fa-play, fa-pause, fa-step_backward, fa-step_forward, fa-volume_up.
+const ICON = { playing: '\uf04b', paused: '\uf04c', prev: '\uf048', next: '\uf051', volume: '\uf028' }
 
 /**
- * Longest title or artist shown. The CRT painter does not clip overflowing
- * text, so long names are cut here instead of with CSS.
+ * Longest title shown. The CRT painter does not clip overflowing text, so
+ * long names are cut here instead of with CSS.
  */
-const MAX_TEXT = 26
+const MAX_TITLE = 18
 /** The same, in the small version shown beside a game. */
-const MAX_TEXT_COMPACT = 16
+const MAX_TITLE_COMPACT = 16
+/** Characters the title and artist share on the first row, beside the time. */
+const ROW_TEXT = 21
+/** An artist cut shorter than this is left out. */
+const MIN_ARTIST = 4
 
 /** The slider moves in steps, so a drag does not repaint the CRT per pixel. */
 const VOLUME_STEP = 0.05
 
-function shorten(text: string, max = MAX_TEXT) {
+function shorten(text: string, max: number) {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`
 }
 
@@ -24,8 +28,6 @@ function clock(seconds: number) {
   const whole = Math.floor(seconds)
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
 }
-
-const pad = (n: number) => String(n).padStart(2, '0')
 
 /**
  * Volume slider. Built from plain boxes because the CRT painter does not
@@ -47,7 +49,7 @@ function Volume({ volume }: { volume: number }) {
 
   return (
     <div className="music-volume">
-      <span>vol</span>
+      <span>{ICON.volume}</span>
       <div
         className="music-slider"
         role="slider"
@@ -69,7 +71,7 @@ function Volume({ volume }: { volume: number }) {
           <div className="music-fill" style={{ width: `${percent}%` }} />
         </div>
       </div>
-      <span className="music-percent">{percent}%</span>
+      <span className="music-key keys-only">+/-</span>
     </div>
   )
 }
@@ -79,8 +81,11 @@ function Volume({ volume }: { volume: number }) {
  * on touch devices). It shows and controls the player in music.ts. Rendered
  * outside any Screen, so it stays put between pages.
  *
- * On a play page it is compact: smaller, in the corner, and without the
- * heading, artist and key hints, to leave the screen to the game.
+ * Two rows under a thin progress strip: the track, then the controls. Each
+ * button shows its key beside its icon.
+ *
+ * On a play page it is compact: narrower, and without the artist, time and
+ * keys, to leave the screen to the game.
  */
 export function MusicWidget() {
   const music = useSyncExternalStore(subscribeMusic, getMusicState)
@@ -98,16 +103,32 @@ export function MusicWidget() {
 
   const playing = music.status === 'playing'
   const progress = music.duration > 0 ? Math.min(1, music.position / music.duration) : 0
+  const title = shorten(music.title, compact ? MAX_TITLE_COMPACT : MAX_TITLE)
+  // The artist takes what the title leaves, less the gap and the "- " mark.
+  const artistRoom = ROW_TEXT - title.length - 3
 
   return (
     <aside className="music" aria-label="Music" data-compact={compact || undefined}>
-      <p className="music-head">
-        <span>now playing</span>
-        <span>
-          {pad(music.index + 1)}/{pad(music.count)}
+      <div className="music-progress">
+        <div className="music-fill" style={{ width: `${progress * 100}%` }} />
+      </div>
+      <p className="music-track">
+        <span className="music-title">{title}</span>
+        {artistRoom >= MIN_ARTIST && <span className="music-artist">- {shorten(music.artist, artistRoom)}</span>}
+        <span className="music-time">
+          {clock(music.position)}/{clock(music.duration)}
         </span>
       </p>
-      <p className="music-track">
+      <div className="music-controls">
+        <button type="button" className="music-button" aria-label="Previous track" onClick={prevTrack}>
+          <span className="music-key keys-only">b</span>
+          {ICON.prev}
+        </button>
+        <button type="button" className="music-button" aria-label="Next track" onClick={nextTrack}>
+          {ICON.next}
+          <span className="music-key keys-only">n</span>
+        </button>
+        <span className="music-sep">|</span>
         <button
           type="button"
           className="music-button music-state"
@@ -116,23 +137,10 @@ export function MusicWidget() {
           onClick={toggleMusic}
         >
           {playing ? ICON.playing : ICON.paused}
+          <span className="music-key keys-only">s</span>
         </button>
-        <span className="music-title">{shorten(music.title, compact ? MAX_TEXT_COMPACT : MAX_TEXT)}</span>
-      </p>
-      <p className="music-artist">{shorten(music.artist)}</p>
-      <div className="music-foot">
-        <div className="music-bar">
-          <div className="music-fill" style={{ width: `${progress * 100}%` }} />
-        </div>
-        <span className="music-time">
-          {clock(music.position)}/{clock(music.duration)}
-        </span>
-        <button type="button" className="music-button" aria-label="Next track" onClick={nextTrack}>
-          {ICON.next}
-        </button>
+        <Volume volume={music.volume} />
       </div>
-      <Volume volume={music.volume} />
-      <p className="music-keys keys-only">s pause · n next · b prev · +/- vol</p>
     </aside>
   )
 }

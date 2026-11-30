@@ -545,13 +545,12 @@ p.item + :not(p.item) {
   /* At the right edge, just clear of the curved corner of the glass. */
   right: 3vmin;
   bottom: 4vmin;
-  /* Fits the key hints, the longest line. */
-  width: 39ch;
-  padding: 0.5em 1ch;
+  /* Fits the first row: 21 characters of title and artist, then the time. */
+  width: 34ch;
   background: var(--bg);
   border: 1px solid var(--dim);
-  font-size: 0.8em;
-  line-height: 1.5;
+  font-size: 0.7em;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
@@ -559,38 +558,62 @@ p.item + :not(p.item) {
   margin: 0;
 }
 
-.music-head {
-  display: flex;
-  justify-content: space-between;
-  color: var(--dim);
+/* Track progress: a thin strip along the top edge. */
+.music-progress {
+  height: 2px;
+  background: var(--line);
 }
 
-.music-track {
+.music-track,
+.music-controls {
   display: flex;
+  align-items: center;
   gap: 1ch;
+  padding: 0 1ch;
+}
+.music-track {
+  padding-top: 0.3em;
+}
+.music-controls {
+  padding-bottom: 0.3em;
 }
 
 .music-title {
   color: var(--fg);
 }
 
-.music-volume {
-  display: flex;
-  align-items: center;
-  gap: 1ch;
+.music-artist,
+.music-time,
+.music-note {
   color: var(--dim);
 }
 
-/* On the play page: three rows, in the corner under the right column. */
+.music-time {
+  margin-left: auto;
+}
+
+.music-note {
+  padding: 0.3em 1ch;
+}
+
+.music-volume {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  margin-left: 1ch;
+  color: var(--dim);
+}
+
+/* On the play page: in the corner under the right column. */
 .music[data-compact] {
   box-sizing: border-box;
   /* 9.5em at the page's font size: the play page's side column. */
   width: calc(9.5em / 0.7);
-  font-size: 0.7em;
 }
-.music[data-compact] .music-head,
 .music[data-compact] .music-artist,
-.music[data-compact] .music-keys {
+.music[data-compact] .music-time,
+.music[data-compact] .music-key {
   display: none;
 }
 
@@ -599,7 +622,7 @@ p.item + :not(p.item) {
   flex: 1;
   display: flex;
   align-items: center;
-  height: 1.5em;
+  height: 1.2em;
   cursor: pointer;
   outline: none;
   touch-action: none;
@@ -609,27 +632,6 @@ p.item + :not(p.item) {
 }
 .music-slider:focus-visible .music-bar {
   background: var(--dim);
-}
-
-/* Key hints, in the colour of the home page's hints. */
-.music-keys {
-  color: var(--orange);
-}
-
-.music-percent {
-  min-width: 4ch;
-  text-align: right;
-}
-
-.music-artist {
-  padding-left: 3ch;
-  color: var(--dim);
-}
-
-.music-foot {
-  display: flex;
-  align-items: center;
-  gap: 1ch;
 }
 
 .music-bar {
@@ -643,13 +645,9 @@ p.item + :not(p.item) {
   background: var(--green);
 }
 
-.music-time,
-.music-note {
-  color: var(--dim);
-}
-
 .music-button {
-  min-width: 2ch;
+  display: inline-flex;
+  gap: 1ch;
   padding: 0;
   border: 0;
   background: transparent;
@@ -657,6 +655,15 @@ p.item + :not(p.item) {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+/* The key that does the same, in the colour of the home page's hints. */
+.music-key {
+  color: var(--orange);
+}
+
+.music-sep {
+  color: var(--dim);
 }
 
 .music-state {
@@ -667,7 +674,9 @@ p.item + :not(p.item) {
 }
 
 .music-button:hover,
-.music-button:focus-visible {
+.music-button:focus-visible,
+.music-button:hover .music-key,
+.music-button:focus-visible .music-key {
   background: var(--yellow);
   color: var(--bg);
   outline: none;
@@ -735,21 +744,31 @@ p.item + :not(p.item) {
     padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
     border-width: 1px 0 0;
   }
-  /* No volume row: a phone has volume buttons. */
-  .music-head,
+  .music-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+  /* No volume slider: a phone has volume buttons. */
   .music-artist,
-  .music-volume,
-  .music-bar {
+  .music-sep,
+  .music-volume {
     display: none;
+  }
+  .music-track,
+  .music-controls {
+    gap: 0;
+    padding: 0;
   }
   .music-track {
     flex: 1;
-    align-items: center;
   }
   .music-button {
     min-width: 40px;
     height: 40px;
-    text-align: center;
+    align-items: center;
+    justify-content: center;
   }
   .music-button:hover,
   .music-button:focus-visible {
