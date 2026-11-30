@@ -549,8 +549,8 @@ p.item + :not(p.item) {
   width: 34ch;
   background: var(--bg);
   border: 1px solid var(--dim);
-  font-size: 0.7em;
-  line-height: 1.4;
+  font-size: 0.75em;
+  line-height: 1.5;
   white-space: nowrap;
 }
 
@@ -560,7 +560,7 @@ p.item + :not(p.item) {
 
 /* Track progress: a thin strip along the top edge. */
 .music-progress {
-  height: 2px;
+  height: 3px;
   background: var(--line);
 }
 
@@ -572,10 +572,10 @@ p.item + :not(p.item) {
   padding: 0 1ch;
 }
 .music-track {
-  padding-top: 0.3em;
+  padding-top: 0.5em;
 }
 .music-controls {
-  padding-bottom: 0.3em;
+  padding-bottom: 0.5em;
 }
 
 .music-title {
@@ -593,7 +593,7 @@ p.item + :not(p.item) {
 }
 
 .music-note {
-  padding: 0.3em 1ch;
+  padding: 0.5em 1ch;
 }
 
 .music-volume {
@@ -610,6 +610,7 @@ p.item + :not(p.item) {
   box-sizing: border-box;
   /* 9.5em at the page's font size: the play page's side column. */
   width: calc(9.5em / 0.7);
+  font-size: 0.7em;
 }
 .music[data-compact] .music-artist,
 .music[data-compact] .music-time,
@@ -622,7 +623,7 @@ p.item + :not(p.item) {
   flex: 1;
   display: flex;
   align-items: center;
-  height: 1.2em;
+  height: 1.4em;
   cursor: pointer;
   outline: none;
   touch-action: none;
