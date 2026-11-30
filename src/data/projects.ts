@@ -13,6 +13,8 @@ export interface Project {
   mediaName: string
   noMedia?: boolean
   projectLink?: string
+  /** Page of a playable build under public/games; adds a Play screen. */
+  game?: string
   /** One HTML string per paragraph, list item, figure or <hr>. */
   description: string[]
 }

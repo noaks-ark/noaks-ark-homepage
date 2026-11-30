@@ -1,5 +1,5 @@
 import { crtConfig, crtMobile } from './config'
-import { paint, paintVideos } from './painter'
+import { liveSources, paint, type LiveSource } from './painter'
 import fragSource from './crt.frag.glsl?raw'
 
 // One fullscreen triangle, no buffers needed.
@@ -82,6 +82,61 @@ export function createCrt(canvas: HTMLCanvasElement, source: HTMLElement): Crt |
   const page = document.createElement('canvas')
   const ctx = page.getContext('2d', { alpha: false })!
 
+  // Videos and the embedded game change every frame. Uploading the whole
+  // page for them is slow, so each one is uploaded by itself into `scratch`
+  // and copied into its place in the page texture on the GPU.
+  const scratch = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, scratch)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.bindTexture(gl.TEXTURE_2D, texture)
+  const readBuffer = gl.createFramebuffer()
+  const drawBuffer = gl.createFramebuffer()
+  let buffersReady = false
+
+  /** Copies each live picture over its rectangle in the page texture. */
+  const blitLive = (sources: LiveSource[]) => {
+    if (!buffersReady) {
+      // The page texture only has storage after its first upload.
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, readBuffer)
+      gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, scratch, 0)
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawBuffer)
+      gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
+      buffersReady = true
+    }
+    gl.bindTexture(gl.TEXTURE_2D, scratch)
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, readBuffer)
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawBuffer)
+    for (const s of sources) {
+      try {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.source)
+      } catch {
+        continue // a video that is not ready after all
+      }
+      // Textures are stored bottom row first (UNPACK_FLIP_Y_WEBGL).
+      gl.blitFramebuffer(
+        0,
+        0,
+        s.pixelWidth,
+        s.pixelHeight,
+        Math.round(s.left * dpr),
+        Math.round((height - s.top - s.height) * dpr),
+        Math.round((s.left + s.width) * dpr),
+        Math.round((height - s.top) * dpr),
+        gl.COLOR_BUFFER_BIT,
+        gl.LINEAR,
+      )
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+  }
+  /** When the live pictures were last copied, in ms. */
+  let lastLive = 0
+  /** Shortest gap between live copies: 60 a second, also on a 120 Hz display. */
+  const LIVE_GAP = 15
+
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const narrow = window.matchMedia('(max-width: 700px)')
   let width = 0
@@ -140,21 +195,26 @@ export function createCrt(canvas: HTMLCanvasElement, source: HTMLElement): Crt |
     }
 
     // CSS animations and transitions don't fire mutations, so poll for them.
-    let upload = false
+    let changed = false
     if (dirty || source.getAnimations({ subtree: true }).length > 0) {
       dirty = false
       paint(ctx, source, width, height, dpr)
       background = cssToRgb(getComputedStyle(source).backgroundColor)
-      upload = true
-    } else {
-      // Nothing changed except video frames: redraw only those rectangles
-      // rather than walking the whole DOM 60 times a second.
-      upload = paintVideos(ctx, source, width, height, dpr)
-    }
-    if (upload) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, page)
-      gl.generateMipmap(gl.TEXTURE_2D)
+      const live = liveSources(source, width, height)
+      if (live.length > 0) blitLive(live)
+      lastLive = now
+      changed = true
+    } else if (now - lastLive >= LIVE_GAP) {
+      // Nothing changed except video and game frames: copy only those.
+      const live = liveSources(source, width, height)
+      if (live.length > 0) {
+        blitLive(live)
+        lastLive = now
+        changed = true
+      }
     }
+    if (changed) gl.generateMipmap(gl.TEXTURE_2D)
 
     const still = reducedMotion.matches
     const config = narrow.matches ? { ...crtConfig, ...crtMobile } : crtConfig
@@ -189,6 +249,9 @@ export function createCrt(canvas: HTMLCanvasElement, source: HTMLElement): Crt |
       resizes.disconnect()
       events.abort()
       gl.deleteTexture(texture)
+      gl.deleteTexture(scratch)
+      gl.deleteFramebuffer(readBuffer)
+      gl.deleteFramebuffer(drawBuffer)
       gl.deleteProgram(program)
       if (active === crt) active = null
     },

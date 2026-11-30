@@ -2,9 +2,13 @@
  * Copies a live DOM subtree onto a 2D canvas, using the browser's own layout.
  *
  * Supported: text (font, colour, letter-spacing, uppercase, underline),
- * background colours, solid borders, opacity, visibility, and
+ * background colours, solid borders, opacity, visibility,
  * <img>/<canvas>/<video>. Anything else (shadows, gradients, transforms,
  * pseudo-elements, SVG) is laid out but not drawn.
+ *
+ * Pictures that move by themselves (playing videos, the embedded game) are
+ * not drawn here every frame: liveSources() lists them and the engine copies
+ * them into the texture on the GPU.
  */
 
 const range = document.createRange()
@@ -167,21 +171,66 @@ function paintText(node: Text, cs: CSSStyleDeclaration, alpha: number, underline
   flush()
 }
 
+/** A picture that changes without the DOM changing, and where it sits in CSS pixels. */
+export interface LiveSource {
+  source: HTMLVideoElement | HTMLCanvasElement
+  /** Size of the source in its own pixels. */
+  pixelWidth: number
+  pixelHeight: number
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
 /**
- * Redraws only the playing videos, on top of the last full paint.
- * Returns true if anything was drawn.
+ * The playing videos and embedded games that are on screen. An embedded game
+ * is the first canvas inside a same-origin iframe.
  */
-export function paintVideos(target: Ctx, root: HTMLElement, width: number, height: number, dpr: number) {
-  let drawn = false
+export function liveSources(root: HTMLElement, width: number, height: number): LiveSource[] {
+  const found: LiveSource[] = []
+  const onScreen = (left: number, top: number, w: number, h: number) =>
+    w > 0 && h > 0 && top + h > 0 && top < height && left + w > 0 && left < width
+
   for (const video of root.querySelectorAll('video')) {
-    if (video.paused || video.readyState < 2) continue
+    if (video.paused || video.readyState < 2 || video.videoWidth === 0) continue
     const r = video.getBoundingClientRect()
-    if (r.width === 0 || r.bottom <= 0 || r.top >= height || r.right <= 0 || r.left >= width) continue
+    if (!onScreen(r.left, r.top, r.width, r.height)) continue
     if (getComputedStyle(video).visibility !== 'visible') continue
-    target.setTransform(dpr, 0, 0, dpr, 0, 0)
-    target.globalAlpha = 1
-    target.drawImage(video, r.left, r.top, r.width, r.height)
-    drawn = true
+    found.push({
+      source: video,
+      pixelWidth: video.videoWidth,
+      pixelHeight: video.videoHeight,
+      left: r.left,
+      top: r.top,
+      width: r.width,
+      height: r.height,
+    })
   }
-  return drawn
+
+  for (const frame of root.querySelectorAll('iframe')) {
+    let canvas: HTMLCanvasElement | null | undefined
+    try {
+      canvas = frame.contentDocument?.querySelector('canvas')
+    } catch {
+      continue // another origin
+    }
+    if (!canvas || canvas.width === 0 || canvas.height === 0) continue
+    if (getComputedStyle(frame).visibility !== 'visible') continue
+    const outer = frame.getBoundingClientRect()
+    const inner = canvas.getBoundingClientRect()
+    const left = outer.left + frame.clientLeft + inner.left
+    const top = outer.top + frame.clientTop + inner.top
+    if (!onScreen(left, top, inner.width, inner.height)) continue
+    found.push({
+      source: canvas,
+      pixelWidth: canvas.width,
+      pixelHeight: canvas.height,
+      left,
+      top,
+      width: inner.width,
+      height: inner.height,
+    })
+  }
+  return found
 }

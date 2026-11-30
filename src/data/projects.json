@@ -107,6 +107,7 @@
     "date": "2019",
     "category": "HOBBY",
     "mediaName": "savemissx",
+    "game": "/games/savemissx/index.html",
     "description": [
       "Being a fan of video-games throughout my life, I’ve wanted to try my hand at making one myself & although this wasn’t my first game, it was the first one I was truly proud of. Having created a game in Java before, I found the language <strong><a href='https://haxeflixel.com/' target='_blank'>Haxeflixel</a></strong> & I started off following a <a href='https://haxeflixel.com/documentation/tutorial/' target='_blank'>tutorial</a> to get a gist of how the language worked.",
       "Once I had the tutorial down, I started tinkering with the code & turned the top-down dungeon crawler to <strong>a fast paced 2d side-scroller with elements of Super Smash Bros.</strong> I used a tool called <a href='https://www.aseprite.org/' target='_blank'>Aseprite</a> to create the visuals and animations & <a href='https://ogmo-editor-3.github.io/' target='_blank'>OGMO Editor</a> to create the maps.",

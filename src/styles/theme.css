@@ -244,6 +244,84 @@ p.item + :not(p.item) {
   column-gap: 2ch;
 }
 
+/* ---------- Play page ---------- */
+
+/* Three columns: controls, the game as large as fits, notes about levels. */
+.play {
+  --side: 9.5em;
+  --gap: 1.2em;
+  display: grid;
+  grid-template-columns: var(--side) auto var(--side);
+  gap: var(--gap);
+  align-items: center;
+  justify-content: center;
+  max-width: none;
+  padding: 3vmin;
+}
+
+/* The game is 1000x720. Its height is the screen's, unless the width
+   between the two side columns runs out first. */
+.play .game {
+  box-sizing: border-box;
+  height: min(100vh - 6vmin, calc((100vw - 6vmin - 2 * var(--side) - 2 * var(--gap)) * 18 / 25));
+  aspect-ratio: 25 / 18;
+  border: 1px solid var(--dim);
+  background: #000;
+}
+
+.play iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.play .side {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.7em;
+}
+
+.play .side p {
+  margin: 0;
+  font-size: inherit;
+}
+
+.play .side .gap {
+  margin-top: 1.2em;
+}
+
+/* Small text in the dim hint colour is hard to read on the glass. */
+.play .side .hint {
+  color: var(--fg);
+}
+
+.play .key {
+  font-weight: 700;
+}
+
+.play .warn {
+  color: var(--orange);
+  font-weight: 700;
+}
+
+.play .menu {
+  margin: 1.2em 0 0;
+}
+
+/* Too narrow for side columns: the game on top, the text under it. */
+@media (max-width: 900px) {
+  .play {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  .play .game {
+    order: -1;
+    width: 100%;
+    height: auto;
+  }
+}
+
 /* ---------- Project page ---------- */
 
 .project h1 {
@@ -388,6 +466,24 @@ p.item + :not(p.item) {
   margin-top: calc(var(--banner-row) * 0.3);
 }
 
+/* 3D banner (Banner3d.tsx). The box has a fixed shape, so the page does not
+   jump when three.js finishes loading. */
+.banner3d {
+  width: min(100%, 72ch);
+  /* The canvas already has empty room below the text for the tilt. */
+  margin: 0 0 0.25em;
+}
+
+.banner3d-row {
+  aspect-ratio: 3 / 1;
+}
+
+.banner3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .menu[data-variant='dashboard'] {
   width: min(38ch, 100%);
   margin-bottom: 0;
@@ -438,7 +534,161 @@ p.item + :not(p.item) {
   display: none;
 }
 
+/* =====================================================================
+ * Music: the now-playing box (src/terminal/MusicWidget.tsx).
+ * The CRT painter draws flat colours and text only, and does not clip, so
+ * this uses plain borders and backgrounds and fixed widths.
+ * ===================================================================== */
+
+.music {
+  position: fixed;
+  /* At the right edge, just clear of the curved corner of the glass. */
+  right: 3vmin;
+  bottom: 4vmin;
+  /* Fits the first row: 21 characters of title and artist, then the time. */
+  width: 34ch;
+  background: var(--bg);
+  border: 1px solid var(--dim);
+  font-size: 0.75em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.music p {
+  margin: 0;
+}
+
+/* Track progress: a thin strip along the top edge. */
+.music-progress {
+  height: 3px;
+  background: var(--line);
+}
+
+.music-track,
+.music-controls {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  padding: 0 1ch;
+}
+.music-track {
+  padding-top: 0.5em;
+}
+.music-controls {
+  padding-bottom: 0.5em;
+}
+
+.music-title {
+  color: var(--fg);
+}
+
+.music-artist,
+.music-time,
+.music-note {
+  color: var(--dim);
+}
+
+.music-time {
+  margin-left: auto;
+}
+
+.music-note {
+  padding: 0.5em 1ch;
+}
+
+.music-volume {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  margin-left: 1ch;
+  color: var(--dim);
+}
+
+/* On the play page: in the corner under the right column. */
+.music[data-compact] {
+  box-sizing: border-box;
+  /* 9.5em at the page's font size: the play page's side column. */
+  width: calc(9.5em / 0.7);
+  font-size: 0.7em;
+}
+.music[data-compact] .music-artist,
+.music[data-compact] .music-time,
+.music[data-compact] .music-key {
+  display: none;
+}
+
+/* Taller than the bar it holds, so it is easy to grab. */
+.music-slider {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 1.4em;
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+}
+.music-slider .music-fill {
+  background: var(--aqua);
+}
+.music-slider:focus-visible .music-bar {
+  background: var(--dim);
+}
+
+.music-bar {
+  flex: 1;
+  height: 0.35em;
+  background: var(--line);
+}
+
+.music-fill {
+  height: 100%;
+  background: var(--green);
+}
+
+.music-button {
+  display: inline-flex;
+  gap: 1ch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The key that does the same, in the colour of the home page's hints. */
+.music-key {
+  color: var(--orange);
+}
+
+.music-sep {
+  color: var(--dim);
+}
+
+.music-state {
+  color: var(--yellow);
+}
+.music-state[data-playing] {
+  color: var(--green);
+}
+
+.music-button:hover,
+.music-button:focus-visible,
+.music-button:hover .music-key,
+.music-button:focus-visible .music-key {
+  background: var(--yellow);
+  color: var(--bg);
+  outline: none;
+}
+
 @media (max-width: 700px) {
+  .music {
+    right: 18px;
+    bottom: 18px;
+  }
+
   .screen {
     /* Slimmer margins; the glass is less curved here, so text can go wider. */
     padding: max(26px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 28px
@@ -448,6 +698,11 @@ p.item + :not(p.item) {
   .banner {
     --banner-cell: min(0.8ch, calc((100vw - 44px) / 64));
     margin-bottom: 3em;
+  }
+
+  /* Two lines of text here. */
+  .banner3d-row {
+    aspect-ratio: 1 / 1;
   }
 
   /* Menu rows: the note goes on its own line instead of wrapping mid-phrase. */
@@ -472,9 +727,58 @@ p.item + :not(p.item) {
     display: inline;
   }
 
-  /* Room for the status bar. */
+  /* Room for the status bar and the music line above it. */
   .screen {
-    padding-bottom: calc(52px + env(safe-area-inset-bottom) + 28px);
+    padding-bottom: calc(52px + 40px + env(safe-area-inset-bottom) + 28px);
+  }
+
+  /* Music: one line across the screen, on top of the status bar. */
+  .music {
+    left: 0;
+    right: 0;
+    bottom: calc(52px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 1ch;
+    width: auto;
+    height: 40px;
+    padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+    border-width: 1px 0 0;
+  }
+  .music-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+  /* No volume slider: a phone has volume buttons. */
+  .music-artist,
+  .music-sep,
+  .music-volume {
+    display: none;
+  }
+  .music-track,
+  .music-controls {
+    gap: 0;
+    padding: 0;
+  }
+  .music-track {
+    flex: 1;
+  }
+  .music-button {
+    min-width: 40px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+  }
+  .music-button:hover,
+  .music-button:focus-visible {
+    background: transparent;
+    color: var(--fg);
+  }
+  .music-button:active {
+    background: var(--fg);
+    color: var(--bg);
   }
 
   /* Menu rows become finger-sized, with a divider between them. */

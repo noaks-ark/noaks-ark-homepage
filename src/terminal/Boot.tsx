@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { powerOn } from '../crt/engine'
 import { playBoot, startStatic, unlockAudio } from './audio'
 import { Cursor } from './Cursor'
+import { startMusic } from './music'
 
 /**
  * First screen after every page load. Browsers block audio until the visitor
@@ -17,6 +18,7 @@ export function Boot({ onBoot }: { onBoot: () => void }) {
         e.preventDefault()
       }
       unlockAudio()
+      startMusic()
       playBoot()
       startStatic()
       powerOn()

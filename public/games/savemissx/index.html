@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+	<meta charset="utf-8">
+
+	<title>Savemissx</title>
+
+	<meta id="viewport" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+	<link rel="shortcut icon" type="image/png" href="./favicon.png">
+
+	<!--
+		This folder is the HTML5 build of SavemissX from 2019 (Haxe 3.4.7,
+		Flixel 4.5.1). Only this file was changed, so the game can run inside
+		an iframe on the site. The three changes are the scripts marked below.
+	-->
+
+	<script>
+		// 1. The site copies the game's canvas into its CRT screen every frame.
+		// Without preserveDrawingBuffer a WebGL canvas reads back as blank
+		// once the browser has shown the frame.
+		(function () {
+			var getContext = HTMLCanvasElement.prototype.getContext;
+			HTMLCanvasElement.prototype.getContext = function (type, options) {
+				if (type === "webgl" || type === "experimental-webgl" || type === "webgl2") {
+					options = Object.assign({}, options, { preserveDrawingBuffer: true });
+				}
+				return getContext.call(this, type, options);
+			};
+		})();
+	</script>
+
+	<script type="text/javascript" src="./lib/howler.min.js"></script>
+	<script type="text/javascript" src="./lib/pako.min.js"></script>
+	<script type="text/javascript" src="./lib/FileSaver.min.js"></script>
+	<script type="text/javascript" src="./Savemissx.js"></script>
+
+	<script>
+		window.addEventListener ("touchmove", function (event) { event.preventDefault (); }, { capture: false, passive: false });
+
+		// 2. Keep the browser from acting on the game's keys (Tab is "run" and
+		// would move focus out of the game). Escape hands the keyboard back to
+		// the page around the game, which also pauses the game.
+		window.addEventListener ("keydown", function (event) {
+			if (event.key === "Escape") {
+				if (window.parent !== window) window.parent.focus ();
+				return;
+			}
+			var keys = ["Tab", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+			if (keys.indexOf (event.key) !== -1) event.preventDefault ();
+		});
+	</script>
+
+	<style>
+		html,body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000000; }
+		#openfl-content { background: #000000; width: 100%; height: 100%; }
+		@font-face {
+			font-family: 'Nokia Cellphone FC Small';
+			src: url('flixel/fonts/nokiafc22.eot?#iefix') format('embedded-opentype'),
+			url('flixel/fonts/nokiafc22.woff') format('woff'),
+			url('flixel/fonts/nokiafc22.ttf') format('truetype'),
+			url('flixel/fonts/nokiafc22.svg#Nokia%20Cellphone%20FC%20Small') format('svg');
+			font-weight: normal;
+			font-style: normal;
+		}
+		@font-face {
+			font-family: 'Monsterrat';
+			src: url('flixel/fonts/monsterrat.eot?#iefix') format('embedded-opentype'),
+			url('flixel/fonts/monsterrat.woff') format('woff'),
+			url('flixel/fonts/monsterrat.ttf') format('truetype'),
+			url('flixel/fonts/monsterrat.svg#Monsterrat') format('svg');
+			font-weight: normal;
+			font-style: normal;
+		}
+
+	</style>
+
+</head>
+<body>
+
+	<noscript>This webpage makes extensive use of JavaScript. Please enable JavaScript in your web browser to view this page.</noscript>
+
+	<div id="openfl-content"></div>
+
+	<script type="text/javascript">
+		// 3. "resizable" keeps the game at 1000x720 and scales it to fit the
+		// frame, with black bars where the shape differs.
+		lime.embed ("Savemissx", "openfl-content", 1000, 720, { resizable: true, parameters: {} });
+	</script>
+
+</body>
+</html>
