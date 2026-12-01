@@ -121,7 +121,7 @@ export async function createHeroScene(
   const camera = new PerspectiveCamera(TEXT_FOV, 1, 0.1, 100);
 
   // These values were tuned by eye with the dev panel (heroDebug.ts). They
-  // are fixed colours, the same in the dark and the light scheme.
+  // are fixed colours.
   // Green fills the sides and shadows.
   const ambient = new AmbientLight(0x5cff00, 0.59);
   // A white light far in front gives the metal its highlights.

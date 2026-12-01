@@ -72,9 +72,7 @@ void main() {
     textureLod(uTex, beam, 2.0).rgb * 0.3 +
     textureLod(uTex, beam, 3.5).rgb * 0.4 +
     textureLod(uTex, beam, 5.0).rgb * 0.3;
-  // Only what is brighter than the page background glows. On a dark page
-  // that is everything; on a light page it keeps the background from
-  // blowing out to white.
+  // Only what is brighter than the page background glows.
   color += max(bloom - uBg, 0.0) * glow;
 
   // --- bettercrt: scanlines (measured in CSS pixels, following the curve) ---

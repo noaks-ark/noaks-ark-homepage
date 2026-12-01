@@ -125,7 +125,7 @@ export function MenuScope({ children, direction = 'column', variant = 'list', de
   const selected = ready ? (ids[Math.min(index, ids.length - 1)] ?? null) : null
 
   return (
-    <MenuContext.Provider value={{ selected, direction, variant, register, select, highlight }}>
+    <MenuContext.Provider value={{ selected, ready, direction, variant, register, select, highlight }}>
       {children}
     </MenuContext.Provider>
   )
@@ -165,6 +165,7 @@ export function Item({ value, icon, hotkey, to, href, onSelect, note, children }
   const id = useId()
   const menu = useContext(MenuContext)
   const router = useRouter()
+  const seq = useSequencer()
   const text = textOf(children)
   const { ref, shown, typing, done } = useTyped(text)
 
@@ -194,6 +195,11 @@ export function Item({ value, icon, hotkey, to, href, onSelect, note, children }
   const onClick = (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return // let the browser open a new tab
     e.preventDefault()
+    // A tap before the menu is ready skips the typing, like Enter or Space.
+    if (menu && !menu.ready) {
+      seq.fast = true
+      return
+    }
     playKey()
     activate()
   }

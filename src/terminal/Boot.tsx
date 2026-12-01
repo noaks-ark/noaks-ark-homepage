@@ -25,10 +25,12 @@ export function Boot({ onBoot }: { onBoot: () => void }) {
       onBoot()
     }
     window.addEventListener('keydown', boot)
-    window.addEventListener('pointerdown', boot)
+    // click, the last event of a tap. Booting on pointerdown lets the tap's own
+    // click land on the home page that replaces this screen.
+    window.addEventListener('click', boot)
     return () => {
       window.removeEventListener('keydown', boot)
-      window.removeEventListener('pointerdown', boot)
+      window.removeEventListener('click', boot)
     }
   }, [onBoot])
 

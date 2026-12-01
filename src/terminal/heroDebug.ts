@@ -80,7 +80,6 @@ export function attachHeroDebug(parts: HeroDebugParts) {
     readColours();
     const position = (light: PointLight | SpotLight) => light.position.toArray().map(round);
     return {
-      scheme: window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark",
       ambient: { colour: colours.ambient, intensity: round(ambient.intensity) },
       point: { colour: colours.point, intensity: round(point.intensity), position: position(point) },
       spot: {

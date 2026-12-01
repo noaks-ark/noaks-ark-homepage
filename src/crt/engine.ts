@@ -30,7 +30,7 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
   return shader
 }
 
-/** Parses a computed colour such as "rgb(239, 235, 212)". */
+/** Parses a computed colour such as "rgb(11, 15, 16)". */
 function cssToRgb(color: string): [number, number, number] {
   const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map(Number)
   return [r / 255, g / 255, b / 255]
@@ -162,7 +162,6 @@ export function createCrt(canvas: HTMLCanvasElement, source: HTMLElement): Crt |
   const listen = (target: EventTarget, type: string, capture = false) =>
     target.addEventListener(type, invalidate, { signal: events.signal, passive: true, capture })
   listen(window, 'resize')
-  listen(window.matchMedia('(prefers-color-scheme: light)'), 'change') // system theme switched
   listen(source, 'scroll', true)
   listen(source, 'load', true) // images
   listen(source, 'loadedmetadata', true) // videos get their size
