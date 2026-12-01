@@ -11,7 +11,7 @@ import type { AmbientLight, Light, MeshStandardMaterial, PointLight, SpotLight }
 export interface HeroDebugParts {
   ambient: AmbientLight;
   point: PointLight;
-  spot: SpotLight;
+  spots: [SpotLight, SpotLight];
   material: MeshStandardMaterial;
   tuning: { saturate: { value: number }; ease: number };
   tilt: { yaw: number; up: number; down: number };
@@ -20,20 +20,25 @@ export interface HeroDebugParts {
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
+/** The largest z a light slider reaches. */
+const MAX_Z = 100;
+const SPOT_KEYS = ["spot", "spot2"] as const;
 
 export function attachHeroDebug(parts: HeroDebugParts) {
-  const { ambient, point, spot, material, tuning, tilt, request } = parts;
+  const { ambient, point, spots, material, tuning, tilt, request } = parts;
   const gui = new GUI({ title: "Hero text", width: 300 });
   gui.onChange(request);
   // Starts collapsed: click the title to open it.
   gui.close();
 
   // lil-gui edits a "#rrggbb" string; the light keeps its own Color.
-  const colours = { ambient: "", point: "", spot: "", material: "" };
+  const colours = { ambient: "", point: "", spot: "", spot2: "", material: "" };
   const readColours = () => {
     colours.ambient = `#${ambient.color.getHexString()}`;
     colours.point = `#${point.color.getHexString()}`;
-    colours.spot = `#${spot.color.getHexString()}`;
+    spots.forEach((spot, i) => {
+      colours[SPOT_KEYS[i]] = `#${spot.color.getHexString()}`;
+    });
     colours.material = `#${material.color.getHexString()}`;
   };
   readColours();
@@ -52,17 +57,19 @@ export function attachHeroDebug(parts: HeroDebugParts) {
   pointFolder.add(point, "intensity", 0, 4, 0.01);
   pointFolder.add(point.position, "x", -10, 10, 0.1);
   pointFolder.add(point.position, "y", -10, 10, 0.1);
-  pointFolder.add(point.position, "z", -10, 20, 0.1);
+  pointFolder.add(point.position, "z", -10, MAX_Z, 0.1);
 
-  const spotFolder = gui.addFolder("Spot light (front, near)");
-  colour(spotFolder, "spot", spot);
-  spotFolder.add(spot, "intensity", 0, 6, 0.01);
-  spotFolder.add(spot.position, "x", -10, 10, 0.1);
-  spotFolder.add(spot.position, "y", -10, 10, 0.1);
-  spotFolder.add(spot.position, "z", 0.5, 20, 0.1);
-  spotFolder.add(spot, "angle", 0.05, Math.PI / 2, 0.01);
-  spotFolder.add(spot, "penumbra", 0, 1, 0.01);
-  spotFolder.add(spot, "decay", 0, 2, 0.01);
+  spots.forEach((spot, i) => {
+    const spotFolder = gui.addFolder(`Spot light ${i + 1}`);
+    colour(spotFolder, SPOT_KEYS[i], spot);
+    spotFolder.add(spot, "intensity", 0, 6, 0.01);
+    spotFolder.add(spot.position, "x", -10, 10, 0.1);
+    spotFolder.add(spot.position, "y", -10, 10, 0.1);
+    spotFolder.add(spot.position, "z", 0.5, MAX_Z, 0.1);
+    spotFolder.add(spot, "angle", 0.05, Math.PI / 2, 0.01);
+    spotFolder.add(spot, "penumbra", 0, 1, 0.01);
+    spotFolder.add(spot, "decay", 0, 2, 0.01);
+  });
 
   const materialFolder = gui.addFolder("Material");
   colour(materialFolder, "material", material);
@@ -79,17 +86,19 @@ export function attachHeroDebug(parts: HeroDebugParts) {
   const values = () => {
     readColours();
     const position = (light: PointLight | SpotLight) => light.position.toArray().map(round);
+    const spotValues = (i: 0 | 1) => ({
+      colour: colours[SPOT_KEYS[i]],
+      intensity: round(spots[i].intensity),
+      position: position(spots[i]),
+      angle: round(spots[i].angle),
+      penumbra: round(spots[i].penumbra),
+      decay: round(spots[i].decay),
+    });
     return {
       ambient: { colour: colours.ambient, intensity: round(ambient.intensity) },
       point: { colour: colours.point, intensity: round(point.intensity), position: position(point) },
-      spot: {
-        colour: colours.spot,
-        intensity: round(spot.intensity),
-        position: position(spot),
-        angle: round(spot.angle),
-        penumbra: round(spot.penumbra),
-        decay: round(spot.decay),
-      },
+      spot: spotValues(0),
+      spot2: spotValues(1),
       material: {
         colour: colours.material,
         roughness: round(material.roughness),

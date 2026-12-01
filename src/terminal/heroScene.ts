@@ -22,7 +22,7 @@ import { crtConfig } from "../crt/config";
 import { ROWS, runsOf, widthOf } from "./bannerGlyphs";
 
 /**
- * The 3D hero text: extruded, faceted letters lit by three coloured lights.
+ * The 3D hero text: extruded, faceted letters lit by four coloured lights.
  * Ported from the "MURIDAE" hero of the old portfolio.
  *
  * A narrow screen gets the block letters of Banner.tsx instead, extruded into
@@ -48,13 +48,13 @@ export interface HeroScene {
 }
 
 /** Largest tilt in degrees: left/right, up, down. */
-export const TILT = { yaw: 5.5, up: 2.5, down: 5 };
+export const TILT = { yaw: 5, up: 5, down: 5 };
 
 /**
  * The old portfolio put `filter: saturate(1000%)` on its canvas. The CRT
  * painter ignores CSS filters, so the material does the same job itself.
  */
-const SATURATE = 8.8;
+const SATURATE = 7.3;
 /** Values the dev panel (heroDebug.ts) can change while the page runs. */
 const tuning = { saturate: { value: SATURATE }, ease: 0 };
 /** Share of the canvas the text may fill: width, height. The rest is room to tilt. */
@@ -83,7 +83,7 @@ export const blockRegion = (text: string) => ({
   height: ROWS * 2 + BLOCK_SIDE.y,
 });
 /** How far the tilt moves towards its target each frame (0-1). */
-const EASE = 0.08;
+const EASE = 0.2;
 tuning.ease = EASE;
 
 const loadFont = (url: string) =>
@@ -123,16 +123,20 @@ export async function createHeroScene(
   // These values were tuned by eye with the dev panel (heroDebug.ts). They
   // are fixed colours.
   // Green fills the sides and shadows.
-  const ambient = new AmbientLight(0x5cff00, 0.59);
-  // A white light far in front gives the metal its highlights.
-  const point = new PointLight(0xffffff, 1.63, 0, 0);
-  point.position.set(1.4, 2.5, 20);
-  // Orange lights the front faces.
-  const spot = new SpotLight(0xff6c00, 1.05, 100, Math.PI * 0.5, 0, 0);
-  spot.position.set(0, 0, 3);
-  scene.add(ambient, point, spot);
+  const ambient = new AmbientLight(0x00ff64, 0.59);
+  // The point light is black, so it adds no light. The dev panel can give it
+  // a colour again.
+  const point = new PointLight(0x000000, 4, 0, 0);
+  point.position.set(0, 0.7, 100);
+  // Two white spot lights, one on each side, light the front faces.
+  // Distance 0 means no cutoff, so a spot light keeps its strength at any z.
+  const spot = new SpotLight(0xffffff, 5, 0, Math.PI * 0.5, 1, 0);
+  spot.position.set(9, 0, 20);
+  const spot2 = new SpotLight(0xffffff, 5, 0, Math.PI * 0.5, 1, 0);
+  spot2.position.set(-8, 0, 20);
+  scene.add(ambient, point, spot, spot2);
 
-  const material = new MeshStandardMaterial({ color: 0xedf8ff, roughness: 0.58, metalness: 0.77 });
+  const material = new MeshStandardMaterial({ color: 0x3d3427, roughness: 0.6, metalness: 0.6 });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSaturate = tuning.saturate;
     shader.fragmentShader =
@@ -307,7 +311,15 @@ export async function createHeroScene(
   if (import.meta.env.DEV && local) {
     void import("./heroDebug").then(({ attachHeroDebug }) => {
       if (destroyed) return;
-      debug = attachHeroDebug({ ambient, point, spot, material, tuning, tilt: TILT, request });
+      debug = attachHeroDebug({
+        ambient,
+        point,
+        spots: [spot, spot2],
+        material, 
+        tuning,
+        tilt: TILT,
+        request,
+      });
     });
   }
   return api;
