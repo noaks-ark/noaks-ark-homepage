@@ -12,6 +12,7 @@ import { useRouter } from '@tanstack/react-router'
 import { playKey } from './audio'
 import { Cursor } from './Cursor'
 import { go } from './navigate'
+import { Peek, PEEK_ICON, PeekWord, type PeekImage } from './Peek'
 import { useSequencer } from './sequencer'
 
 export interface TypedOptions {
@@ -21,10 +22,12 @@ export interface TypedOptions {
   delay?: number
 }
 
-/** A run of typed text, optionally a link. */
+/** A run of typed text, optionally a link or a word with a hover picture. */
 export interface Segment {
   text: string
   href?: string
+  /** Shows this picture on hover; the text ends in PEEK_ICON. */
+  image?: PeekImage
   /** Wraps the segment in a <span> with this class. */
   className?: string
 }
@@ -37,12 +40,16 @@ export function textOf(children: ReactNode) {
 }
 
 /**
- * Splits JSX children into typed segments. Plain text and <a href> elements
- * are understood; anything else is ignored.
+ * Splits JSX children into typed segments. Plain text, <a href> and <Peek>
+ * elements are understood; anything else is ignored.
  */
 export function segmentsOf(children: ReactNode): Segment[] {
   return Children.toArray(children).flatMap((child): Segment[] => {
     if (typeof child === 'string' || typeof child === 'number') return [{ text: String(child) }]
+    if (isValidElement<{ img: PeekImage; href?: string; children?: ReactNode }>(child) && child.type === Peek) {
+      const { img, href, children } = child.props
+      return [{ text: textOf(children) + PEEK_ICON, href, image: img }]
+    }
     if (isValidElement<{ href?: string; children?: ReactNode }>(child) && child.type === 'a') {
       return [{ text: textOf(child.props.children), href: child.props.href }]
     }
@@ -119,6 +126,15 @@ export function TypedText({ text, shown, typing, segments }: TypedTextProps) {
   const visible = (segments ?? [{ text }]).map((segment, i) => {
     const part = segment.text.slice(0, Math.max(0, shown - offset))
     offset += segment.text.length
+    // Mounted before its first character is typed, so that the words of a
+    // page register with the menu in reading order.
+    if (segment.image) {
+      return (
+        <PeekWord key={i} image={segment.image} href={segment.href}>
+          {part}
+        </PeekWord>
+      )
+    }
     if (!part) return null
     if (segment.href) {
       return (
@@ -149,7 +165,7 @@ interface TypedProps extends TypedOptions {
   /** Which tag to render. Defaults to a paragraph. */
   as?: 'p' | 'h1' | 'h2' | 'h3' | 'div' | 'span' | 'li' | 'pre'
   className?: string
-  /** Plain text, optionally with <a href="..."> links in it. */
+  /** Plain text, optionally with <a href="..."> links and <Peek> words in it. */
   children: ReactNode
 }
 

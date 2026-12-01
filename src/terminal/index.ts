@@ -1,6 +1,7 @@
 export { Screen, Reveal } from './Screen'
 export { Typed } from './Typed'
-export { Menu, Item } from './Menu'
+export { Peek, PeekPaneContext, linkLabel, type PeekImage } from './Peek'
+export { Menu, MenuScope, Item } from './Menu'
 export { Cursor } from './Cursor'
 export { Banner } from './Banner'
 export { Banner3d } from './Banner3d'

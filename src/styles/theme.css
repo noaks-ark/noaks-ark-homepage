@@ -162,6 +162,43 @@ a:not(.item):focus-visible {
   outline: none;
 }
 
+/* Words that show a picture on hover (Peek.tsx). The painter draws underlines
+   solid in the text colour, so aqua is what tells them from links. */
+.peek {
+  color: var(--aqua);
+  text-decoration: underline;
+  cursor: help;
+}
+a.peek {
+  cursor: pointer;
+}
+.peek:hover,
+.peek:focus-visible,
+.peek[data-open] {
+  background: var(--yellow);
+  color: var(--bg);
+  outline: none;
+}
+
+/* Sized and placed from JS. The painter does not honour object-fit. */
+.peek-preview {
+  position: fixed;
+  margin: 0;
+  box-sizing: content-box;
+  border: 1px solid var(--dim);
+  background: var(--bg);
+  pointer-events: none;
+}
+.peek-preview img {
+  display: block;
+}
+/* Touch only: the link of a link word, which a tap no longer follows. */
+.peek-preview figcaption {
+  padding: 0.3em 0.5em;
+  font-size: 0.85em;
+  pointer-events: auto;
+}
+
 h2 {
   margin: 2em 0 0.8em;
 }
@@ -417,8 +454,35 @@ p.item + :not(p.item) {
   font-size: 0.85em;
 }
 
+/* ---------- About: text on the left, hover pictures on the right ---------- */
+
+.about {
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 68ch) minmax(0, 1fr);
+  column-gap: 6ch;
+  align-items: start;
+  align-content: start;
+}
+
+/* The painter stretches an image to its box, so the box keeps the photo's shape. */
+.peek-pane .preview-media {
+  width: fit-content;
+  max-width: 100%;
+}
+.peek-pane .preview-media img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 60vh;
+}
+.peek-pane .preview-caption:only-child {
+  margin-top: 0;
+}
+
 @media (max-width: 900px) {
-  .project-list {
+  .project-list,
+  .about {
     display: block;
   }
   .preview {
@@ -741,6 +805,9 @@ p.item + :not(p.item) {
   }
   .touch-only {
     display: inline;
+  }
+  .peek-preview figcaption.touch-only {
+    display: block;
   }
 
   /* Room for the status bar and the music line above it. */

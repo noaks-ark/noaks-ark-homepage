@@ -1,5 +1,4 @@
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -12,20 +11,10 @@ import {
 } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { playKey } from './audio'
+import { MenuContext } from './menuContext'
 import { go } from './navigate'
 import { useSequencer } from './sequencer'
 import { textOf, TypedText, useTyped } from './Typed'
-
-interface MenuState {
-  /** Id of the highlighted item, once the menu has finished typing. */
-  selected: string | null
-  variant: 'list' | 'dashboard'
-  register(id: string, activate: () => void, value?: string, hotkey?: string): () => void
-  select(id: string): void
-  highlight(value: string | undefined): void
-}
-
-const MenuContext = createContext<MenuState | null>(null)
 
 /**
  * A keyboard menu. Up/Down (or k/j) move, Enter opens. Hover and click work
@@ -36,8 +25,30 @@ const MenuContext = createContext<MenuState | null>(null)
  *
  * variant="dashboard" is the home page look: label left, shortcut key right,
  * and a block cursor on the selected row's first letter.
+ *
+ * Inside a <MenuScope> it only draws the rows; the scope owns the selection.
  */
-export function Menu({ children, direction = 'column', variant = 'list', defaultValue, onHighlight }: MenuProps) {
+export function Menu({ children, ...scope }: MenuProps) {
+  const outer = useContext(MenuContext)
+  const nav = <MenuNav>{children}</MenuNav>
+  return outer ? nav : <MenuScope {...scope}>{nav}</MenuScope>
+}
+
+function MenuNav({ children }: { children: ReactNode }) {
+  const menu = useContext(MenuContext)
+  return (
+    <nav className="menu" data-direction={menu?.direction} data-variant={menu?.variant}>
+      {children}
+    </nav>
+  )
+}
+
+/**
+ * The selection and keys of a menu, without the <nav>. Wrap a whole page in
+ * it to let things outside the rows (the hover words on the about page) take
+ * part in the same selection as the <Menu> inside it.
+ */
+export function MenuScope({ children, direction = 'column', variant = 'list', defaultValue, onHighlight }: MenuProps) {
   const seq = useSequencer()
   const actions = useRef(new Map<string, () => void>())
   const values = useRef(new Map<string, string | undefined>())
@@ -114,10 +125,8 @@ export function Menu({ children, direction = 'column', variant = 'list', default
   const selected = ready ? (ids[Math.min(index, ids.length - 1)] ?? null) : null
 
   return (
-    <MenuContext.Provider value={{ selected, variant, register, select, highlight }}>
-      <nav className="menu" data-direction={direction} data-variant={variant}>
-        {children}
-      </nav>
+    <MenuContext.Provider value={{ selected, direction, variant, register, select, highlight }}>
+      {children}
     </MenuContext.Provider>
   )
 }
