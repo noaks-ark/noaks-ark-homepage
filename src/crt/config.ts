@@ -22,6 +22,20 @@ export const crtConfig = {
   noise: 0.05,
   /** Brightness of the slow band that rolls down the screen. */
   roll: 0.04,
+  /** Glow of the empty raster, so black areas are not fully black. */
+  blackLevel: 0.02,
+  /** Room light reflected in the glass. */
+  reflection: 0.06,
+  /** Strength of the red, green and blue phosphor stripes. */
+  mask: 0.25,
+  /** Darkness of the hum bar that drifts up the screen. */
+  hum: 0.06,
+  /** How far one row slips sideways, about once a second (1 = screen width). */
+  jitter: 0.004,
+  /** How long the phosphor keeps glowing, in ms. 0 turns the trails off. */
+  persistence: 90,
+  /** Idle time before the screensaver starts, in ms. */
+  saverAfterMs: 60_000,
   /** Corner radius of the glass in CSS pixels. */
   corner: 28,
   /** Colour outside the glass. */
@@ -29,8 +43,7 @@ export const crtConfig = {
   /** Cap on devicePixelRatio, to keep the texture upload cheap. */
   maxDpr: 2,
   /** Length of the power-on sweep in ms (plays when the visitor boots). */
-  powerOnMs: 700,
-  /** Length of the fade-in when the page first loads, in ms. */
+  powerOnMs: 700,  /** Length of the fade-in when the page first loads, in ms. */
   fadeInMs: 600,
 }
 

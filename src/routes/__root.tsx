@@ -7,6 +7,8 @@ import { changeVolume, nextTrack, prevTrack, toggleMusic } from '../terminal/mus
 import { MusicWidget } from '../terminal/MusicWidget'
 import { goUp } from '../terminal/navigate'
 import { StatusBar } from '../terminal/StatusBar'
+// Imported for its listeners only: they send the screensaver away.
+import '../terminal/tube'
 
 export const Route = createRootRoute({ component: Root })
 
